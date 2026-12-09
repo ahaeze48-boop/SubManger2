@@ -1,25 +1,59 @@
-const CACHE_NAME = 'submanager2-v1';
-
-const urlsToCache = [
-  '/SubManager2/',
-  '/SubManager2/index.html',
-  '/SubManager2/manifest.json',
-  '/SubManager2/icoon-192.png',
-  '/SubManager2/icoon-512.png'
+var CACHE_NAME = 'submanager-offline-v3';
+var APP_FILES = [
+  './',
+  './index.html',
+  './style.css',
+  './state.js',
+  './auth.js',
+  './cloud.js',
+  './squad-agenda.js',
+  './pitch-subs.js',
+  './live-match.js',
+  './app.js',
+  './manifest.json',
+  './startscherm.jpg'
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', function(event) {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(urlsToCache);
+    caches.open(CACHE_NAME).then(function(cache) {
+      return cache.addAll(APP_FILES).catch(function() {});
     })
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
+self.addEventListener('activate', function(event) {
+  event.waitUntil(
+    caches.keys().then(function(keys) {
+      return Promise.all(
+        keys.filter(function(k) { return k !== CACHE_NAME; })
+            .map(function(k) { return caches.delete(k); })
+      );
+    }).then(function() {
+      return self.clients.claim();
     })
+  );
+});
+
+// Altijd eerst de nieuwste versie van GitHub halen; alleen bij geen internet terugvallen op cache
+self.addEventListener('fetch', function(event) {
+  if (event.request.method !== 'GET') return;
+  if (event.request.url.indexOf('firebasedatabase.app') > -1) return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then(function(response) {
+        if (response && response.status === 200 && response.type === 'basic') {
+          var copy = response.clone();
+          caches.open(CACHE_NAME).then(function(cache) {
+            cache.put(event.request, copy);
+          });
+        }
+        return response;
+      })
+      .catch(function() {
+        return caches.match(event.request);
+      })
   );
 });
