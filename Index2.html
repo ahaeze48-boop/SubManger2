@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>⚽ Submanager</title>
+  <meta name="theme-color" content="#dc2626">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="printMatchHeader"></div>
+
+<div id="splashScreen">
+  <div class="splash-content">
+    <div class="splash-title">SubManager</div>
+    <div id="splashSubtitle" class="splash-subtitle">Opstellingen &amp; Wissels</div>
+    <div class="splash-spinner"></div>
+  </div>
+</div>
+
+<div id="privacyShield" onclick="document.body.classList.remove('privacy-blur')">
+  <div style="font-size:48px; margin-bottom:10px;">🔒</div>
+  <div style="font-size:1.3rem; font-weight:800;">Scherm beveiligd</div>
+  <div style="font-size:0.9rem; opacity:0.85; margin-top:4px;">Tik op het scherm om verder te gaan</div>
+</div>
+
+<div id="pinOverlay">
+  <div class="pin-box">
+    <img id="pinClubLogo" src="" alt="Clublogo" style="display:none; width:68px; height:68px; margin:0 auto 8px; object-fit:contain;">
+    <div id="pinBallIcon" style="font-size:46px;">⚽</div>
+    <h1 id="pinTitle">Submanager</h1>
+    <p style="color:#4b5563; font-size:14px; margin-bottom:18px;">Voer je toegangs-, ploeg- of admincode in</p>
+    <input type="text" id="pinField" maxlength="20" autocapitalize="off" autocomplete="off" placeholder="Code..." onkeyup="if(event.key==='Enter') checkKsvoPin()">
+    <div id="pinError"></div>
+    <button type="button" id="pinUnlockBtn" onclick="checkKsvoPin()">Ontgrendelen</button>
+  </div>
+</div>
+<div class="header-bar no-print">
+  <div class="header-brand">
+    <img id="headerClubLogo" src="" alt="Logo" style="display:none; width:32px; height:32px; border-radius:6px; object-fit:contain; background:#fff; padding:2px;">
+    <span id="headerBallIcon">⚽</span>
+    <h1>Submanager</h1>
+    <select id="headerTeamSelect" onchange="switchTeamProfile(this.value)" title="Wissel van ploeg"></select>
+  </div>
+
+  <div class="flex-row" style="gap:6px; flex-wrap:nowrap;">
+    <span id="appStatus" class="status-dot" title="App is klaar voor gebruik">👍</span>
+    <button type="button" id="homeNavBtn" class="btn-outline btn-sm" onclick="showHomeDashboard()" style="font-size:1.15rem; padding:4px 10px;" title="Startmenu">🏠</button>
+    <button type="button" id="hamburgerBtn" class="btn-outline btn-sm" onclick="toggleHamburgerMenu()" style="font-size:1.25rem; padding:4px 11px;" title="Menu">☰</button>
+  </div>
+
+  <div id="hamburgerDropdown" class="menu-dropdown">
+    <div id="menuRoleBadge" class="role-badge"></div>
+    <button type="button" class="btn-outline btn-sm menu-btn-home" onclick="toggleHamburgerMenu(); showHomeDashboard();">🏠 Startmenu (Overzicht)</button>
+    <button type="button" class="btn-outline btn-sm menu-btn-help" onclick="toggleHamburgerMenu(); openHelpModal();">❓ Help &amp; Handleiding</button>
+
+    <div class="menu-section-title">⚙️ Instellingen &amp; Beheer</div>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <button type="button" class="btn-outline btn-sm" onclick="toggleHamburgerMenu(); toggleLayoutModal();">🎨 Kleur - Taal - Indeling</button>
+      <button type="button" class="btn-outline btn-sm trainer-only-btn" onclick="toggleHamburgerMenu(); downloadBackup();">💾 Back-up opslaan</button>
+      <button type="button" class="btn-outline btn-sm trainer-only-btn" onclick="toggleHamburgerMenu(); document.getElementById('restoreInput').click();">📂 Back-up laden</button>
+      <button type="button" class="btn-outline btn-sm admin-only-btn" style="color:#15803d;" onclick="toggleHamburgerMenu(); deelClubLinkAlsAdmin();">📤 1-klik link voor Clubtrainers</button>
+      <button type="button" class="btn-outline btn-sm admin-only-btn" style="color:#0369a1;" onclick="toggleHamburgerMenu(); deelEenmaligeTestLinkAlsAdmin();">🎟️ Eenmalige testlink (1 persoon)</button>
+      <button type="button" class="btn-outline btn-sm admin-only-btn" style="color:#1d4ed8;" onclick="toggleHamburgerMenu(); pullAdminVault(true, true);">☁️⬇️ Alle ploegen ophalen (Admin)</button>
+      <button type="button" class="btn-outline btn-sm admin-only-btn" style="color:#15803d;" onclick="toggleHamburgerMenu(); pushAdminVault(true);">☁️⬆️ Alle ploegen doorsturen (Admin)</button>
+      <button type="button" class="btn-outline btn-sm admin-only-btn" onclick="toggleHamburgerMenu(); bekijkActieveToestellenAdmin();">📊 Actieve toestellen bekijken</button>
+      <button type="button" class="btn-outline btn-sm admin-only-btn" onclick="toggleHamburgerMenu(); changeCustomPin();">🔑 Clubcode wijzigen (Admin)</button>
+      <button type="button" class="btn-outline btn-sm admin-only-btn" style="color:var(--danger);" onclick="toggleHamburgerMenu(); forceLogoutAllDevices();">🚨 Alle toestellen nu uitloggen</button>
+      <button type="button" class="btn-outline btn-sm" style="color:var(--danger);" onclick="toggleHamburgerMenu(); lockKsvoApp();">🔒 App vergrendelen</button>
+    </div>
+    <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="restoreBackup(event)">
+    <div id="menuVersionFooter" class="menu-version"></div>
+  </div>
+</div>
+
+<div id="activeMatchContextBar" class="no-print"></div>
+<div id="liveQuickToggleBar" class="no-print"></div>
+
+<div id="homeDashboard" class="no-print">
+  <div class="dash-header">
+    <div class="dash-title">🏠 Startmenu</div>
+    <div id="dashActiveInfo"></div>
+  </div>
+  <div class="dash-grid">
+    <button type="button" class="dash-tile" style="border-left-color:#eab308;" onclick="openDashboardRoute('match')">
+      <span class="dash-tile-icon">⚙️</span>
+      <div><div class="dash-tile-title">1. Ploeg &amp; Wedstrijdgegevens</div><div class="dash-tile-sub">Ploeg aanmaken, cloud-koppeling, formatie &amp; speeltijd</div></div>
+    </button>
+    <button type="button" class="dash-tile" style="border-left-color:#0284c7;" onclick="openDashboardRoute('club')">
+      <span class="dash-tile-icon">📋</span>
+      <div><div class="dash-tile-title">2. Spelerslijst &amp; Staf beheren</div><div class="dash-tile-sub">Spelers, foto's, rugnummers, staf &amp; scanner</div></div>
+    </button>
+    <button type="button" class="dash-tile" style="border-left-color:#f97316;" onclick="openDashboardRoute('agenda')">
+      <span class="dash-tile-icon">📅</span>
+      <div><div class="dash-tile-title">2b. Wedstrijdkalender / Agenda</div><div class="dash-tile-sub">Eerstvolgende match, opstelling kiezen &amp; seizoen</div></div>
+    </button>
+    <button type="button" class="dash-tile" style="border-left-color:#16a34a;" onclick="openDashboardRoute('lineup')">
+      <span class="dash-tile-icon">👥</span>
+      <div><div class="dash-tile-title">3. Opstelling &amp; Wisselplan</div><div class="dash-tile-sub">Spelers oproepen, posities &amp; wissels plannen</div></div>
+    </button>
+    <button type="button" class="dash-tile live-tile" onclick="openDashboardRoute('live')">
+      <span class="dash-tile-icon">⏱️</span>
+      <div><div class="dash-tile-title">4. Live Wedstrijd starten</div><div class="dash-tile-sub">Klok, scorebord, veld, wissels &amp; doelpunten</div></div>
+    </button>
+    <button type="button" class="dash-tile" style="border-left-color:#9333ea;" onclick="openDashboardRoute('stats')">
+      <span class="dash-tile-icon">📊</span>
+      <div><div class="dash-tile-title">5. Speeltijd &amp; Verslag (PDF)</div><div class="dash-tile-sub">Speelminuten, doelpunten, kaarten &amp; export</div></div>
+    </button>
+  </div>
+</div>
+
+<div id="layoutModal" class="card no-print" style="display:none;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <h2 style="margin:0; padding:0;">🎨 Eigen Weergave &amp; Indeling</h2>
+    <button type="button" class="btn-outline btn-sm" onclick="toggleLayoutModal()">✕ Sluiten</button>
+  </div>
+  <div class="grid-2">
+    <div>
+      <label style="margin-top:0">Hoofdkleur kiezen</label>
+      <div class="flex-row" style="flex-wrap:nowrap;">
+        <input type="color" id="prefPrimaryColor" value="#dc2626" onchange="updateUserTheme()" style="height:44px; padding:2px; cursor:pointer;">
+        <button type="button" class="btn-outline btn-sm" onclick="setPresetColor('#dc2626')">Rood</button>
+        <button type="button" class="btn-outline btn-sm" onclick="setPresetColor('#2563eb')">Blauw</button>
+        <button type="button" class="btn-outline btn-sm" onclick="setPresetColor('#16a34a')">Groen</button>
+      </div>
+    </div>
+    <div>
+      <label style="margin-top:0">Thema (Binnen / Buiten)</label>
+      <select id="prefDarkMode" onchange="updateUserTheme()">
+        <option value="light">☀️ Licht thema (Standaard)</option>
+        <option value="dark">🌙 Donker thema (Dark Mode)</option>
+      </select>
+    </div>
+  </div>
+  <div class="grid-2 mt-2">
+    <div>
+      <label style="margin-top:0">Tekstgrootte op scherm</label>
+      <select id="prefFontSize" onchange="updateUserTheme()">
+        <option value="90%">Compact</option>
+        <option value="100%" selected>Normaal</option>
+        <option value="112%">Groot (langs de lijn)</option>
+      </select>
+    </div>
+    <div>
+      <label style="margin-top:0">Veldkleur</label>
+      <select id="prefPitchColor" onchange="updateUserTheme()">
+        <option value="green">🌱 Klassiek groen gras</option>
+        <option value="dark">🌑 Donkergroen (hoog contrast)</option>
+      </select>
+    </div>
+  </div>
+  <div style="margin-top:12px;">
+    <label style="margin-top:0">🌍 Taal / Langue / Language</label>
+    <select id="prefLanguage" onchange="changeAppLanguage(this.value)">
+      <option value="auto">📱 Automatisch (taal van toestel)</option>
+      <option value="nl">🇳🇱 Nederlands</option>
+      <option value="fr">🇫🇷 Français</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="de">🇩🇪 Deutsch</option>
+    </select>
+  </div>
+  <label style="margin-top:12px;">Onderdelen bij '4. Live Wedstrijd' (Aan/Uit &amp; Volgorde):</label>
+  <div id="sectionOrderList" style="margin-top:6px; border:1px solid var(--border); border-radius:8px; padding:6px;"></div>
+  <div class="flex-row mt-2">
+    <button type="button" class="btn-outline btn-sm" onclick="resetUserTheme()">↺ Standaard herstellen</button>
+  </div>
+</div>
+
+<!-- 1. PLOEG & WEDSTRIJDGEGEVENS -->
+<details id="matchDetails" style="display:none;">
+  <summary>⚙ Ploeg &amp; Wedstrijdgegevens (<span id="formatSummaryLabel">8v8 · 1-3-3-1</span>)</summary>
+  <div class="details-body">
+    <div class="team-switch-box">
+      <label style="margin-top:0; color:var(--primary-ink);">🏆 Actieve ploeg (eigen opstelling, klok &amp; score):</label>
+      <div class="flex-row" style="flex-wrap:nowrap;">
+        <select id="teamProfileSelect" onchange="switchTeamProfile(this.value)" style="flex:1; font-weight:800;"></select>
+        <button type="button" id="addTeamProfileBtn" class="btn-primary btn-sm" onclick="addTeamProfile()">+ Ploeg</button>
+        <button type="button" class="btn-outline btn-sm" onclick="renameTeamProfile()" title="Ploegnaam wijzigen">✏️</button>
+        <button type="button" class="btn-outline btn-sm" onclick="deleteTeamProfile()" style="color:var(--danger);" title="Ploeg verwijderen">🗑️</button>
+      </div>
+      <div id="shareRosterBox" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--primary);"></div>
+    </div>
+
+    <div id="cloudSyncBox" class="cloud-box"></div>
+    <div class="grid-2">
+      <div>
+        <label>Naam onze ploeg &amp; Clublogo</label>
+        <div class="flex-row" style="flex-wrap:nowrap;">
+          <input type="text" id="ourTeam" placeholder="Naam van je club..." oninput="saveSettings()">
+          <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('clubLogoInput').click()" title="Clublogo kiezen">🛡️ Logo</button>
+          <input type="file" id="clubLogoInput" accept="image/*" style="display:none" onchange="uploadClubLogo(event)">
+        </div>
+      </div>
+      <div>
+        <label>Tegenstander &amp; Kleur</label>
+        <div class="flex-row" style="flex-wrap:nowrap;">
+          <select id="oppSelectDropdown" onchange="selectOpponentFromDropdown()"><option value="">-- Lijst --</option></select>
+          <input type="text" id="oppTeam" value="Tegenstander" placeholder="Naam..." oninput="saveSettings()">
+          <input type="color" id="oppColor" value="#2563eb" onchange="saveSettings()" style="width:46px; min-width:46px; height:44px; padding:2px; cursor:pointer;">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div>
+        <label>Coach (T1)</label>
+        <div class="flex-row" style="flex-wrap:nowrap; gap:4px;">
+          <select id="coachSelect" onchange="saveSettings()"><option value="">-- Kies uit staf --</option></select>
+          <button type="button" class="btn-outline btn-sm delegate-add-staff" onclick="snelleStafToevoegen('coachSelect', 'Coach (T1)')" title="Nieuwe T1 toevoegen">+</button>
+        </div>
+      </div>
+      <div>
+        <label>T2 / Assistent</label>
+        <div class="flex-row" style="flex-wrap:nowrap; gap:4px;">
+          <select id="t2Select" onchange="saveSettings()"><option value="">-- Kies uit staf --</option></select>
+          <button type="button" class="btn-outline btn-sm delegate-add-staff" onclick="snelleStafToevoegen('t2Select', 'T2 / Assistent')" title="Nieuwe T2 toevoegen">+</button>
+        </div>
+      </div>
+      <div>
+        <label>Afgevaardigde</label>
+        <div class="flex-row" style="flex-wrap:nowrap; gap:4px;">
+          <select id="delegateSelect" onchange="saveSettings()"><option value="">-- Kies uit staf --</option></select>
+          <button type="button" class="btn-outline btn-sm delegate-add-staff" onclick="snelleStafToevoegen('delegateSelect', 'Afgevaardigde')" title="Nieuwe Afgevaardigde toevoegen">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div>
+        <label>Spelvorm</label>
+        <select id="gameFormat" onchange="onGameFormatChange()">
+          <option value="5v5">5 tegen 5 (4 × 10 min)</option>
+          <option value="8v8" selected>8 tegen 8 · t/m U11 (4 × 15 min)</option>
+          <option value="8v8_u12">8 tegen 8 · vanaf U12 (4 × 20 min)</option>
+          <option value="11v11">11 tegen 11 (2 × 45 min)</option>
+          <option value="11v11_4x20">11 tegen 11 · blokjes (4 × 20 min)</option>
+          <option value="custom">Aangepast aantal</option>
+        </select>
+      </div>
+      <div>
+        <label>Vaste Formatie</label>
+        <div style="display:flex; align-items:center; gap:4px;">
+          <select id="formationSelect" onchange="applyFormation(true)"></select>
+          <button type="button" id="matchDelCustomFormBtn" class="btn-outline btn-sm" style="display:none; color:#dc2626; border-color:#fca5a5; padding:0 10px; min-height:42px;" onclick="deleteCustomFormation()" title="Eigen formatie verwijderen">🗑️</button>
+        </div>
+      </div>
+      <div>
+        <label>Wij spelen</label>
+        <select id="homeAway" onchange="saveSettings()"><option value="Thuis">🏠 Thuis</option><option value="Uit">🚌 Uit</option></select>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div><label>Spelers op veld</label><input type="number" id="playersOnFieldCount" value="8" min="1" max="15" onchange="saveSettings()"></div>
+      <div><label>Aantal periodes</label><input type="number" id="totalPeriods" value="4" min="1" max="10" onchange="saveSettings()"></div>
+      <div><label>Minuten / periode</label><input type="number" id="minsPerPeriod" value="15" min="1" max="60" onchange="saveSettings()"></div>
+    </div>
+
+    <div class="flex-row mt-2">
+      <button type="button" class="btn-danger btn-sm" onclick="newMatch()">Nieuwe wedstrijd starten</button>
+    </div>
+  </div>
+</details>
+
+<!-- 2. SPELERSLIJST, STAF & TEGENSTANDERS -->
+<details id="clubDetails" style="display:none;">
+  <summary>📋 Spelerslijst, Trainers &amp; Tegenstanders (<span id="squadCount">0</span> spelers)</summary>
+  <div class="details-body">
+    <div id="sharedRosterInfoBanner" style="display:none; background:#dcfce7; color:#166534; border:1px solid #86efac; padding:7px 10px; border-radius:8px; font-size:0.82rem; font-weight:700; margin-bottom:8px;"></div>
+
+    <label style="margin-top:0">Speler toevoegen (rugnummer + naam):</label>
+    <div class="flex-row">
+      <input type="number" id="newPlayerNum" placeholder="Nr" style="width:72px" min="1" max="99">
+      <input type="text" id="newPlayerName" placeholder="Naam speler..." style="flex:1" onkeypress="if(event.key==='Enter') addSquadPlayer()">
+      <button type="button" class="btn-primary" onclick="addSquadPlayer()">+ Speler</button>
+    </div>
+
+    <div class="flex-row mt-2">
+      <button type="button" id="scanSquadPhotoBtn" class="btn-outline btn-sm" style="border-color:#0284c7; color:#0369a1;" onclick="document.getElementById('squadPhotoScanInput').click()">📸📄 Spelers &amp; Staf inlezen (Foto / PDF / CSV)</button>
+      <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('excelPasteBox').style.display = document.getElementById('excelPasteBox').style.display === 'none' ? 'block' : 'none'">📊 Plakken uit Excel</button>
+      <button type="button" class="btn-outline btn-sm" onclick="wisAlleRugnummersInPloeglijst()">🔢 Rugnummers wissen</button>
+      <button type="button" class="btn-outline btn-sm" style="color:var(--danger);" onclick="clearAllSquadPlayers()">🗑️ Alle spelers wissen</button>
+    </div>
+
+    <div id="excelPasteBox" style="display:none; margin-top:8px; background:var(--bg); padding:10px; border-radius:8px; border:1px solid var(--border);">
+      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:4px;">Plak regels uit Excel (bijv. <b>1 [Tab] Lucas Janssens</b>):</div>
+      <textarea id="excelPasteArea" rows="4" placeholder="1&#9;Lucas Janssens&#10;4&#9;Milan Peeters"></textarea>
+      <button type="button" class="btn-primary btn-sm mt-2" onclick="importFromPaste()">✓ Lijst importeren</button>
+    </div>
+
+    <button type="button" id="toggleSquadTagsBtn" class="btn-outline btn-sm mt-2" onclick="toggleCollapsibleBox('squadListContainer', this, '👁️ Opgeslagen spelerslijst tonen / bewerken', '🙈 Spelerslijst verbergen')">👁️ Opgeslagen spelerslijst tonen / bewerken</button>
+    <div id="squadListContainer" class="mt-2" style="display:none;"></div>
+
+    <div class="grid-2 mt-2" style="border-top:1px solid var(--border); padding-top:10px;">
+      <div>
+        <label style="margin-top:0">Vaste Trainers / Staf:</label>
+        <div class="flex-row">
+          <input type="text" id="newTrainerName" placeholder="Naam trainer..." style="flex:1" onkeypress="if(event.key==='Enter') addTrainer()">
+          <button type="button" class="btn-outline" onclick="addTrainer()">+ Staf</button>
+        </div>
+        <button type="button" class="btn-outline btn-sm mt-2" onclick="toggleCollapsibleBox('trainerListContainer', this, '👁️ Opgeslagen staf tonen', '🙈 Staf verbergen')">👁️ Opgeslagen staf tonen</button>
+        <div id="trainerListContainer" class="mt-2" style="display:none;"></div>
+      </div>
+      <div>
+        <label style="margin-top:0">Tegenstanders (clubs):</label>
+        <div class="flex-row">
+          <input type="text" id="newOppName" placeholder="Naam tegenstander..." style="flex:1" onkeypress="if(event.key==='Enter') addOpponent()">
+          <button type="button" class="btn-outline" onclick="addOpponent()">+ Club</button>
+        </div>
+        <button type="button" class="btn-outline btn-sm mt-2" onclick="toggleCollapsibleBox('oppListContainer', this, '👁️ Opgeslagen clubs tonen', '🙈 Clubs verbergen')">👁️ Opgeslagen clubs tonen</button>
+        <div id="oppListContainer" class="mt-2" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+</details>
+<!-- 2b. WEDSTRIJDKALENDER / AGENDA -->
+<div id="agendaCard" class="card" style="display:none;">
+  <h2>📅 Wedstrijdkalender &amp; Agenda</h2>
+  <div id="nextMatchHighlight" style="background:var(--primary-soft); border:2px solid var(--primary); border-radius:12px; padding:12px 14px; margin-bottom:14px;"></div>
+
+  <div style="font-weight:800; font-size:0.95rem; margin-bottom:6px;">➕ Nieuwe wedstrijd toevoegen</div>
+  <div id="schedTargetTeamWrapper" style="margin-bottom:6px;">
+    <label style="margin-top:0">Voor welke ploeg is deze wedstrijd?</label>
+    <select id="schedTargetTeamSelect" style="font-weight:800;"></select>
+  </div>
+  <div class="grid-2">
+    <div><label style="margin-top:0">Datum</label><input type="date" id="schedDate"></div>
+    <div><label style="margin-top:0">Aftrapuur</label><input type="time" id="schedTime" value="10:00"></div>
+  </div>
+  <div class="grid-2 mt-2">
+    <div><label style="margin-top:0">Thuis / Uit</label><select id="schedHomeAway"><option value="Thuis">🏠 Thuis</option><option value="Uit">🚌 Uit</option></select></div>
+    <div>
+      <label style="margin-top:0">Tegenstander</label>
+      <div class="flex-row" style="flex-wrap:nowrap; gap:4px;">
+        <select id="schedOppSelect" onchange="if(this.value) document.getElementById('schedOppName').value=this.value;" style="max-width:45%;"><option value="">-- Lijst --</option></select>
+        <input type="text" id="schedOppName" placeholder="Naam...">
+      </div>
+    </div>
+  </div>
+  <div class="flex-row mt-2">
+    <button type="button" class="btn-primary btn-sm" onclick="addScheduledMatch()">+ Toevoegen aan kalender</button>
+    <button type="button" id="clearAllMatchesBtn" class="btn-outline btn-sm" style="color:var(--danger);" onclick="clearAllScheduledMatches()">🗑️ Alles wissen</button>
+  </div>
+  <div style="margin-top:12px; padding:10px; background:var(--bg); border-radius:10px; border:1px dashed var(--border);">
+    <div style="font-size:0.82rem; font-weight:800; color:var(--muted); margin-bottom:6px;">📥 Importeren uit ProSoccerData of Google Agenda:</div>
+    <div class="flex-row" style="flex-wrap:nowrap; gap:6px; margin-bottom:6px;">
+      <input type="url" id="icalFeedUrl" placeholder="Plak hier je ProSoccerData / Google iCal-link (.ics)..." style="font-size:0.85rem; padding:8px;">
+      <button type="button" class="btn-primary btn-sm" onclick="importMatchesFromIcalUrl()" style="white-space:nowrap;">🔄 Ophalen</button>
+    </div>
+    <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('icsFileInput').click()">📂 .ics agendabestand kiezen</button>
+    <input type="file" id="icsFileInput" accept=".ics,text/calendar" style="display:none" onchange="importMatchesFromIcsFile(event)">
+  </div>
+  <button type="button" id="toggleCalendarListBtn" class="btn-outline btn-sm mt-2" onclick="toggleCollapsibleBox('scheduledMatchesList', this, '👁️ Alle wedstrijden tonen / bewerken', '🙈 Wedstrijdenlijst verbergen')">👁️ Alle wedstrijden tonen / bewerken</button>
+  <div id="scheduledMatchesList" class="mt-2" style="display:none;"></div>
+</div>
+
+<!-- 3. OPSTELLING & WISSELPLAN -->
+<details id="pitchDetails" style="display:none;" open>
+  <summary>👥 Selectie &amp; Vaste Veldposities (<span id="matchSquadCount">0</span>)</summary>
+  <div class="details-body">
+    <div id="lineupTopStartBar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--primary-soft); border:2px solid var(--primary); border-radius:12px; padding:10px 14px; margin-bottom:12px;">
+      <div style="font-size:0.9rem; font-weight:800; color:var(--primary-ink);">👥 Zet je spelers &amp; wissels klaar</div>
+      <button type="button" class="btn-primary btn-sm" onclick="openDashboardRoute('live')">⏱️ Klaar om te starten ➔</button>
+    </div>
+    <label style="margin-top:0">Speler oproepen uit ploeglijst:</label>
+    <div class="flex-row">
+      <select id="squadDropdown" style="flex:1"><option value="">-- Selecteer speler --</option></select>
+      <button type="button" class="btn-primary" onclick="addPlayerFromDropdown()">+ Kiezen</button>
+      <button type="button" class="btn-outline" onclick="addAllSquadPlayers()">Alles</button>
+      <button type="button" class="btn-outline" style="color:var(--danger);" onclick="wisVolledigeOpstellingEnWissels()">🗑️ Wis alles (opstelling &amp; wissels)</button>
+    </div>
+
+    <div id="clubWidePlayerSearchBox" style="display:none; margin-top:8px; padding:8px 10px; background:var(--bg); border:1px dashed var(--border); border-radius:10px;">
+      <div style="font-size:0.78rem; font-weight:800; color:var(--muted); margin-bottom:4px;">🔍 Gastspeler uit andere ploeg zoeken:</div>
+      <input type="text" id="clubWidePlayerSearchInput" placeholder="Typ naam van speler uit andere ploeg..." oninput="zoekSpelerInAllePloegen(this.value)" style="padding:7px 10px; font-size:0.88rem;">
+      <div id="clubWideSearchResults"></div>
+    </div>
+
+    <div class="flex-row mt-2">
+      <button type="button" id="loadPrevLineupBtn" class="btn-outline btn-sm" style="flex:1; border-color:var(--primary); color:var(--primary-ink);" onclick="laadVorigeOpstelling()">📋 Vorige opstelling overnemen</button>
+      <button type="button" id="scanLineupPhotoBtn" class="btn-outline btn-sm" style="flex:1; border-color:#0284c7; color:#0369a1;" onclick="document.getElementById('lineupPhotoScanInput').click()">📸 Wedstrijdblad scannen</button>
+    </div>
+    <div class="info-note"><b>Vaste posities op het veld:</b> Sleep een speler op een andere positie (of tik op 2 spelers om ze te wisselen).</div>
+    <div class="flex-row mt-2" style="background:var(--bg); padding:8px 10px; border-radius:10px; border:1px solid var(--border);">
+      <button type="button" id="createCustomFormShortcutBtn" class="btn-outline btn-sm" style="border-color:#0284c7; color:#0369a1;" onclick="startNieuweEigenFormatie()">➕ Eigen formatie</button>
+      <button type="button" id="toggleCustomPosBtn" class="btn-outline btn-sm" onclick="toggleCustomPositionMode()">✏️ Posities zelf verslepen: UIT</button>
+      <button type="button" id="saveCustomFormBtn" class="btn-primary btn-sm" style="display:none;" onclick="saveCustomFormation()">💾 Opslaan</button>
+      <button type="button" id="delCustomFormBtn" class="btn-outline btn-sm" style="display:none; color:var(--danger);" onclick="deleteCustomFormation()">🗑️ Wissen</button>
+      <button type="button" id="clearSubsOnlyBtn" class="btn-outline btn-sm" style="border-color:#f59e0b; color:#b45309; margin-left:auto;" onclick="wisEnkelWisselplan()">🔄 Wis wissels</button>
+    </div>
+
+    <div id="psdTimelineShell" class="timeline-shell">
+      <div id="psdTimeRail" class="time-rail"></div>
+      <div id="psdRightCol" style="flex:1; min-width:0;">
+        <div id="psdBankDrawer" class="bank-drawer"></div>
+        <div class="pitch-wrapper" id="footballPitch">
+          <div class="pitch-line-mid"></div><div class="pitch-circle"></div><div class="pitch-box-top"></div><div class="pitch-box-bottom"></div>
+          <div id="pitchWatermark" class="pitch-watermark"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="matchPlayersList" class="mt-2"></div>
+    <button type="button" class="btn-primary mt-2" style="width:100%;" onclick="confirmLineup()">✓ Beginopstelling bevestigen</button>
+    <button type="button" id="shareLineupBtn" class="btn-outline mt-2" style="width:100%; border:2px solid #16a34a; color:#15803d;" onclick="deelOpstellingMetAfgevaardigde()">📤 Opstelling &amp; wisselplan doorsturen (WhatsApp)</button>
+    <div style="margin-top:16px; border-top:2px solid var(--border); padding-top:12px;">
+      <div style="font-weight:800; font-size:0.98rem; color:var(--primary-ink); margin-bottom:4px;">📅 Wisselplan op voorhand klaarzetten</div>
+      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">Vul je wisselstap in (ook halve minuten zoals <b>7,5</b>).</div>
+      <div class="grid-3">
+        <div>
+          <label style="margin-top:0">Wissel op minuut</label>
+          <div class="flex-row" style="flex-wrap:nowrap; gap:4px;">
+            <input type="text" inputmode="decimal" id="planSubMinute" value="7.5" oninput="renderPlannedSubsUI()" style="padding:8px;">
+            <button type="button" class="btn-outline btn-sm" onclick="stepPlanMinute()">+Stap</button>
+          </div>
+        </div>
+        <div><label style="margin-top:0">Uit (veld)</label><select id="planSubOut" style="padding:8px;"></select></div>
+        <div><label style="margin-top:0">In (bank)</label><select id="planSubIn" style="padding:8px;"></select></div>
+      </div>
+      <div class="flex-row mt-2">
+        <button type="button" class="btn-primary btn-sm" onclick="addPlannedSub()">+ Wissel inplannen</button>
+        <div style="display:flex; align-items:center; gap:4px; margin-left:auto; font-size:0.82rem; color:var(--muted);">
+          <span>Elke</span><input type="text" inputmode="decimal" id="planSubInterval" value="7.5" oninput="onPlanIntervalInput(this.value)" style="width:58px; padding:4px 6px; text-align:center;"><span>min</span>
+        </div>
+      </div>
+      <div id="fairPlayAssistBox" style="display:none; background:var(--bg); border:1px solid var(--border); border-left:4px solid #16a34a; border-radius:10px; padding:10px; margin-top:10px; margin-bottom:8px;"></div>
+      <div id="plannedSubsList" class="mt-2"></div>
+    </div>
+    <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+      <button type="button" class="btn-primary" style="width:100%; padding:14px; font-size:1.05rem;" onclick="openDashboardRoute('live')">⏱️ Klaar om te starten — Naar wedstrijdscherm ➔</button>
+    </div>
+  </div>
+</details>
+
+<!-- 4. KLOK & SCOREBORD -->
+<div id="clockBox" class="card clock-box" style="display:none;">
+  <div class="clock-top-bar"><span>⏱️ Wedstrijdklok</span><span class="period-pill">Periode <span id="currentPeriodDisplay">1</span> / <span id="totalPeriodsDisplay">4</span></span></div>
+  <div class="clock-time" id="clockDisplay">00:00</div>
+  <div class="progress-track"><div id="clockProgressBar"></div></div>
+  <div class="score-board">
+    <span class="score-team" id="labelOurTeam">Wij</span>
+    <button type="button" class="score-btn" onclick="changeScore('our', -1)">−</button>
+    <span class="score-num" id="ourScore">0</span>
+    <button type="button" class="score-btn plus" onclick="changeScore('our', 1)">+</button>
+    <span style="color:#6b7280; font-size:1.6rem; font-weight:800;">:</span>
+    <button type="button" id="oppScorePlusBtn" class="score-btn plus" onclick="changeScore('opp', 1)">+</button>
+    <span class="score-num" id="oppScore">0</span>
+    <button type="button" class="score-btn" onclick="changeScore('opp', -1)">−</button>
+    <span class="score-team" id="labelOppTeam">Zij</span>
+  </div>
+  <div class="clock-actions">
+    <button type="button" class="btn-primary" id="startStopBtn" onclick="toggleClock()">▶ Start</button>
+    <button type="button" class="btn-outline" style="background:#fff; color:#111827;" onclick="nextPeriod()">Volgende periode</button>
+    <button type="button" class="btn-ghost" onclick="resetPeriodClock()">Opnieuw</button>
+  </div>
+</div>
+<!-- 5. WISSELEN -->
+<div id="subCard" class="card" style="display:none;">
+  <h2>🔄 Wisselen</h2>
+  <div id="livePlannedSubsOverview"></div>
+  <div id="freeSubContainer">
+    <div class="grid-2">
+      <div><label>Uit (staat op veld)</label><select id="subOutSelect"></select></div>
+      <div><label>In (staat op bank - wachtrij)</label><select id="subInSelect"></select></div>
+    </div>
+    <button type="button" class="btn-outline btn-big mt-2" style="border:2px solid var(--primary); color:var(--primary-ink);" onclick="queueSub()">+ Wissel klaarzetten</button>
+    <div id="queuedSubsList" class="mt-2"></div>
+    <button type="button" class="btn-primary btn-big mt-2" id="confirmSubsBtn" style="display:none;" onclick="executeSubs()">✓ Wissels uitgevoerd (neemt positie over)</button>
+  </div>
+</div>
+
+<!-- 6. DOELPUNTEN -->
+<div id="goalCard" class="card" style="display:none;">
+  <h2>⚽ Doelpunt registreren</h2>
+  <div class="grid-2">
+    <div><label>Doelpuntenmaker</label><select id="goalScorerSelect"></select></div>
+    <div><label>Assisteerder (optioneel)</label><select id="goalAssistSelect"></select></div>
+  </div>
+  <button type="button" class="btn-primary btn-big mt-2" onclick="recordGoal()">✓ Doelpunt bevestigen</button>
+</div>
+
+<!-- 7. KAARTEN -->
+<div id="cardCard" class="card" style="display:none;">
+  <h2>🟨🟥 Kaart registreren</h2>
+  <label style="margin-top:0">Speler</label><select id="cardPlayerSelect"></select>
+  <div class="grid-2 mt-2">
+    <button type="button" class="btn-big" style="background:#facc15; color:#111827; border:2px solid #ca8a04;" onclick="recordCard('Geel')">🟨 Gele kaart</button>
+    <button type="button" class="btn-big" style="background:#dc2626; color:#ffffff;" onclick="recordCard('Rood')">🟥 Rode kaart</button>
+  </div>
+</div>
+
+<!-- 8. SPEELTIJD & ANALYSE -->
+<details id="analysisDetails" style="display:none;" open>
+  <summary>📊 Speeltijd &amp; Wedstrijdanalyse</summary>
+  <div class="details-body">
+    <div style="overflow-x:auto">
+      <table><thead><tr><th>Nr</th><th>Speler</th><th>Positie</th><th>Tijd</th><th>Bank</th><th>G/A</th><th>+/-</th></tr></thead><tbody id="statsTableBody"></tbody></table>
+    </div>
+    <div id="goalLogContainer" style="margin-top:10px; font-size:0.85rem;"></div>
+    <div id="cardLogContainer" style="margin-top:10px; font-size:0.85rem;"></div>
+    <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:10px;">
+      <label for="matchNotes" style="margin-top:0; font-size:0.9rem; color:var(--ink);">📝 Wedstrijdverslag &amp; Belangrijke momenten:</label>
+      <textarea id="matchNotes" rows="4" placeholder="Noteer hier kansen, kaarten, blessures of een kort verslag..." oninput="saveMatchNotes()" style="margin-top:6px;"></textarea>
+    </div>
+    <div class="flex-row mt-2 no-print">
+      <button type="button" class="btn-outline btn-sm" onclick="window.print()">📄 Opslaan als PDF</button>
+      <button type="button" class="btn-outline btn-sm" onclick="exportCSV()">📋 CSV exporteren</button>
+    </div>
+  </div>
+</details>
+
+<!-- MODALS & VERBORGEN BESTANDSINPUTS -->
+<div id="helpModal" class="modal-backdrop" onclick="if(event.target===this) closeHelpModal()">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+      <h2 style="margin:0; padding:0; font-size:1.25rem;">❓ Help &amp; Handleiding</h2>
+      <button type="button" class="btn-outline btn-sm" onclick="closeHelpModal()">✕ Sluiten</button>
+    </div>
+    <div id="helpModalBody" style="font-size:0.9rem; line-height:1.55; display:flex; flex-direction:column; gap:12px;"></div>
+    <button type="button" class="btn-primary mt-2" style="width:100%;" onclick="closeHelpModal()">✓ Begrepen</button>
+  </div>
+</div>
+
+<div id="updateModal" class="modal-backdrop">
+  <div class="modal-card" style="max-width:380px; text-align:center;">
+    <div style="font-size:38px; margin-bottom:6px;">🚀</div>
+    <h2 style="margin:0 0 4px; padding:0;">De app is bijgewerkt!</h2>
+    <div id="updateVersionBadge" style="display:inline-block; background:var(--primary-soft); color:var(--primary-ink); font-weight:800; font-size:0.85rem; padding:3px 10px; border-radius:20px; margin-bottom:10px;"></div>
+    <p style="font-size:0.95rem; color:var(--muted); margin:0 0 18px;">Er is een nieuwe versie van Submanager beschikbaar met de laatste verbeteringen.</p>
+    <button type="button" onclick="closeUpdateModal()" class="btn-primary" style="width:100%;">Begrepen &amp; Doorgaan</button>
+  </div>
+</div>
+
+<input type="file" id="playerPhotoInput" accept="image/*" style="display:none" onchange="handlePlayerPhotoUpload(event)">
+<input type="file" id="squadPhotoScanInput" accept="image/*,.pdf,.csv,.txt" multiple style="display:none" onchange="scanPloegEnStafUitFotos(event)">
+<input type="file" id="lineupPhotoScanInput" accept="image/*" multiple style="display:none" onchange="scanOpstellingUitFoto(event)">
+
+<script src="state.js"></script>
+<script src="auth.js"></script>
+<script src="cloud.js"></script>
+<script src="squad-agenda.js"></script>
+<script src="pitch-subs.js"></script>
+<script src="live-match.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+
+
+
